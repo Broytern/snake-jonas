@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Snake</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a0a;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:monospace;color:#eee;overflow:hidden}
+h1{color:#4ade80;margin-bottom:12px;letter-spacing:2px}
+#sb{font-size:.9rem;margin-bottom:16px}
+#sb span{color:#4ade80;font-weight:bold}
+canvas{border:2px solid #222;border-radius:8px;background:#111}
+#msg{margin-top:14px;color:#888;font-size:.85rem}
+</style>
+</head>
+<body>
+<h1>SNAKE</h1>
+<div id="sb">Poeng: <span id="sc">0</span> | Rekord: <span id="hi">0</span></div>
+<canvas id="g" width="400" height="400"></canvas>
+<div id="msg">Piltast eller mellomrom for aa starte</div>
+<script>
+var c=document.getElementById("g"),x=c.getContext("2d");
+var se=document.getElementById("sc"),he=document.getElementById("hi"),me=document.getElementById("msg");
+var G=20,C=20,R=20,sn,d,nd,f,sc,hs,sp,gl,ru;
+hs=parseInt(localStorage.getItem("sh")||"0");he.textContent=hs;
+function ini(){sn=[{x:10,y:10}];d={x:1,y:0};nd={x:1,y:0};sc=0;sp=120;se.textContent=0;pf();ru=false;dr();me.textContent="Piltast eller mellomrom for aa starte";}
+function pf(){var p;do{p={x:Math.floor(Math.random()*C),y:Math.floor(Math.random()*R)};}while(sn.some(function(s){return s.x===p.x&&s.y===p.y}));f=p;}
+function dr(){x.fillStyle="#111";x.fillRect(0,0,400,400);x.fillStyle="#f43f5e";x.shadowColor="#f43f5e";x.shadowBlur=12;rr(f.x*G+2,f.y*G+2,G-4,G-4,4);x.shadowBlur=0;sn.forEach(function(s,i){var g=Math.round(180+42*(1-i/sn.length));x.fillStyle=i===0?"#4ade80":"rgb(30,"+g+",80)";x.shadowColor=i===0?"#4ade80":"transparent";x.shadowBlur=i===0?10:0;rr(s.x*G+1,s.y*G+1,G-2,G-2,4);x.shadowBlur=0;});}
+function rr(a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();x.fill();}
+function st(){d={x:nd.x,y:nd.y};var h={x:sn[0].x+d.x,y:sn[0].y+d.y};if(h.x<0||h.x>=C||h.y<0||h.y>=R)return go();for(var i=0;i<sn.length;i++)if(sn[i].x===h.x&&sn[i].y===h.y)return go();sn.unshift(h);if(h.x===f.x&&h.y===f.y){sc++;se.textContent=sc;if(sc>hs){hs=sc;he.textContent=hs;localStorage.setItem("sh",hs);}pf();if(sp>60)sp-=2;clearInterval(gl);gl=setInterval(st,sp);}else sn.pop();dr();}
+function go(){clearInterval(gl);ru=false;me.textContent="Game over! "+sc+" poeng. Mellomrom for aa prove igjen.";dr();x.fillStyle="rgba(244,63,94,.15)";x.fillRect(0,0,400,400);}
+function sd(n){var ds={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}},v=ds[n];if(!v||(v.x===-d.x&&v.y===-d.y))return;nd=v;}
+function sg(){if(ru)return;ini();ru=true;me.textContent="";gl=setInterval(st,sp);}
+document.addEventListener("keydown",function(e){var m={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right"};if(m[e.key]){e.preventDefault();if(!ru)sg();sd(m[e.key]);}if(e.key===" "){e.preventDefault();if(!ru)sg();}});
+ini();
+</script>
+</body>
+</html>
