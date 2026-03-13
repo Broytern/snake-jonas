@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Breakout</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a0a;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:monospace;color:#eee;overflow:hidden;user-select:none}
+h1{color:#818cf8;margin-bottom:8px;letter-spacing:3px;font-size:1.3rem}
+#sb{font-size:.85rem;margin-bottom:12px;display:flex;gap:24px}
+#sb span{font-weight:bold}
+.v{color:#818cf8}.l{color:#f472b6}
+canvas{border:2px solid #1e1e1e;border-radius:8px;background:#111;cursor:none}
+#msg{margin-top:14px;color:#888;font-size:.85rem;height:20px}
+</style>
+</head>
+<body>
+<h1>BREAKOUT</h1>
+<div id="sb">Poeng: <span class="v" id="sc">0</span> | Liv: <span class="l" id="lv">3</span> | Rekord: <span class="v" id="hi">0</span></div>
+<canvas id="g" width="480" height="560"></canvas>
+<div id="msg">Klikk eller trykk mellomrom for aa starte</div>
+<script>
+var c=document.getElementById("g"),x=c.getContext("2d");
+var W=480,H=560;
+var se=document.getElementById("sc"),le=document.getElementById("lv"),he=document.getElementById("hi"),me=document.getElementById("msg");
+var hs=parseInt(localStorage.getItem("bh")||"0");he.textContent=hs;
+
+var COLS=8,ROWS=6,BW=52,BH=18,BPAD=6,BTOP=50,BLEFT=(W-COLS*(BW+BPAD)+BPAD)/2;
+var PW=80,PH=12,PY=H-40;
+var BR=6;
+
+var px,bx,by,bdx,bdy,sc,lives,bricks,running,speed,combo;
+
+var colors=["#f43f5e","#f97316","#eab308","#22c55e","#06b6d4","#818cf8"];
+
+function init(){
+  px=W/2-PW/2;bx=W/2;by=PY-20;
+  bdx=3.5*(Math.random()>0.5?1:-1);bdy=-3.5;
+  sc=0;lives=3;speed=1;combo=0;
+  se.textContent=0;le.textContent=3;
+  bricks=[];
+  for(var r=0;r<ROWS;r++){
+    for(var cl=0;cl<COLS;cl++){
+      bricks.push({x:BLEFT+cl*(BW+BPAD),y:BTOP+r*(BH+BPAD),w:BW,h:BH,alive:true,color:colors[r%colors.length],row:r});
+    }
+  }
+  running=false;
+  draw();
+  me.textContent="Klikk eller trykk mellomrom for aa starte";
+}
+
+function draw(){
+  x.fillStyle="#111";x.fillRect(0,0,W,H);
+
+  // bricks
+  for(var i=0;i<bricks.length;i++){
+    var b=bricks[i];
+    if(!b.alive)continue;
+    x.fillStyle=b.color;
+    x.shadowColor=b.color;
+    x.shadowBlur=8;
+    rr(b.x,b.y,b.w,b.h,4);
+    x.shadowBlur=0;
+  }
+
+  // paddle
+  x.fillStyle="#818cf8";
+  x.shadowColor="#818cf8";
+  x.shadowBlur=12;
+  rr(px,PY,PW,PH,6);
+  x.shadowBlur=0;
+
+  // ball
+  x.fillStyle="#f472b6";
+  x.shadowColor="#f472b6";
+  x.shadowBlur=14;
+  x.beginPath();
+  x.arc(bx,by,BR,0,Math.PI*2);
+  x.fill();
+  x.shadowBlur=0;
+
+  // lives indicators
+  for(var i=0;i<lives;i++){
+    x.fillStyle="#f472b6";
+    x.globalAlpha=0.6;
+    x.beginPath();
+    x.arc(20+i*18,H-15,5,0,Math.PI*2);
+    x.fill();
+    x.globalAlpha=1;
+  }
+
+  // combo indicator
+  if(combo>1){
+    x.fillStyle="#eab308";
+    x.globalAlpha=0.7;
+    x.font="bold 12px monospace";
+    x.fillText("x"+combo,W-40,H-12);
+    x.globalAlpha=1;
+  }
+}
+
+function rr(a,b,w,h,r){
+  x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);
+  x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);
+  x.arcTo(a,b,a+w,b,r);x.closePath();x.fill();
+}
+
+function step(){
+  if(!running)return;
+
+  bx+=bdx*speed;
+  by+=bdy*speed;
+
+  // wall bounce
+  if(bx-BR<=0){bx=BR;bdx=Math.abs(bdx);}
+  if(bx+BR>=W){bx=W-BR;bdx=-Math.abs(bdx);}
+  if(by-BR<=0){by=BR;bdy=Math.abs(bdy);}
+
+  // paddle bounce
+  if(by+BR>=PY&&by+BR<=PY+PH+4&&bx>=px-4&&bx<=px+PW+4){
+    bdy=-Math.abs(bdy);
+    by=PY-BR;
+    var hit=(bx-(px+PW/2))/(PW/2);
+    bdx=hit*5;
+    combo=0;
+  }
+
+  // brick collision
+  for(var i=0;i<bricks.length;i++){
+    var b=bricks[i];
+    if(!b.alive)continue;
+    if(bx+BR>b.x&&bx-BR<b.x+b.w&&by+BR>b.y&&by-BR<b.y+b.h){
+      b.alive=false;
+      combo++;
+      var pts=10*(ROWS-b.row)*combo;
+      sc+=pts;
+      se.textContent=sc;
+      if(sc>hs){hs=sc;he.textContent=hs;localStorage.setItem("bh",hs);}
+
+      // determine bounce direction
+      var overlapL=bx+BR-b.x;
+      var overlapR=b.x+b.w-(bx-BR);
+      var overlapT=by+BR-b.y;
+      var overlapB=b.y+b.h-(by-BR);
+      var minO=Math.min(overlapL,overlapR,overlapT,overlapB);
+      if(minO===overlapL||minO===overlapR)bdx=-bdx;
+      else bdy=-bdy;
+
+      // speed up slightly
+      speed=Math.min(2.2,speed+0.008);
+      break;
+    }
+  }
+
+  // ball lost
+  if(by+BR>=H){
+    lives--;
+    le.textContent=lives;
+    combo=0;
+    if(lives<=0){
+      running=false;
+      me.textContent="Game over! "+sc+" poeng. Klikk for aa prove igjen.";
+      draw();
+      x.fillStyle="rgba(244,63,94,0.1)";
+      x.fillRect(0,0,W,H);
+      return;
+    }
+    bx=px+PW/2;by=PY-20;
+    bdx=3.5*(Math.random()>0.5?1:-1);bdy=-3.5;
+    speed=Math.max(1,speed-0.15);
+  }
+
+  // win check
+  if(bricks.every(function(b){return !b.alive})){
+    running=false;
+    me.textContent="Du vant! "+sc+" poeng! Klikk for ny runde.";
+    draw();
+    return;
+  }
+
+  draw();
+  requestAnimationFrame(step);
+}
+
+function start(){
+  if(running)return;
+  var won=bricks.every(function(b){return !b.alive});
+  if(lives<=0||won)init();
+  running=true;
+  me.textContent="";
+  requestAnimationFrame(step);
+}
+
+// mouse control
+c.addEventListener("mousemove",function(e){
+  var rect=c.getBoundingClientRect();
+  var mx=e.clientX-rect.left;
+  px=Math.max(0,Math.min(W-PW,mx-PW/2));
+});
+
+// touch control
+c.addEventListener("touchmove",function(e){
+  e.preventDefault();
+  var rect=c.getBoundingClientRect();
+  var tx=e.touches[0].clientX-rect.left;
+  px=Math.max(0,Math.min(W-PW,tx-PW/2));
+},{passive:false});
+
+// keyboard control
+var keys={};
+document.addEventListener("keydown",function(e){
+  keys[e.key]=true;
+  if(e.key===" "){e.preventDefault();start();}
+});
+document.addEventListener("keyup",function(e){keys[e.key]=false;});
+
+setInterval(function(){
+  if(keys["ArrowLeft"]||keys["a"])px=Math.max(0,px-8);
+  if(keys["ArrowRight"]||keys["d"])px=Math.min(W-PW,px+8);
+},16);
+
+c.addEventListener("click",start);
+
+init();
+</script>
+</body>
+</html>
